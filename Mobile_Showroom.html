@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mobile Hub — Complete Showroom</title>
+  <style>
+    :root{
+      --accent:#0066ff; --bg:#e9eef5; --card:#ffffff; --dark:#0a0a0a;
+      --muted:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, Poppins, Arial, sans-serif;margin:0;background:var(--bg);color:#111}
+
+    /* NAV */
+    nav{background:var(--dark);color:#fff;padding:14px 28px;position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between}
+    nav .brand{font-weight:700;letter-spacing:1px}
+    nav .nav-actions{display:flex;gap:18px;align-items:center}
+    nav a{color:#fff;text-decoration:none;font-weight:600}
+    .search{padding:8px 12px;border-radius:10px;border:none;outline:none;width:260px}
+
+    /* HERO */
+    .hero{height:300px;background-image:linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url('https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1400&q=60');background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
+    .hero h1{font-size:40px;margin:0}
+    .hero p{margin-top:10px;color:#dbeafe}
+
+    .container{max-width:1200px;margin:24px auto;padding:0 20px}
+
+    /* LAYOUT */
+    .layout{display:grid;grid-template-columns:1fr 360px;gap:28px}
+    @media(max-width:980px){.layout{grid-template-columns:1fr} .search{width:140px}}
+
+    /* PRODUCT GRID */
+    .phones-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .phone-card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.08);text-align:center;transition:transform .18s ease,box-shadow .18s ease}
+    .phone-card:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(2,6,23,0.12)}
+    .phone-card img{width:140px;height:140px;object-fit:cover;border-radius:10px}
+    .phone-card h3{margin:12px 0 6px;font-size:18px}
+    .phone-card .price{font-weight:700;color:var(--accent)}
+    .color-dots{margin:10px 0}
+    .colors button{width:18px;height:18px;border-radius:50%;border:2px solid #fff;cursor:pointer;margin-right:8px;outline:2px solid #eee}
+    .controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
+    .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #e6e9ef}
+
+    /* SIDEBAR */
+    aside{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    aside h3{margin-top:0}
+    .filter-group{margin-bottom:14px}
+    .filter-group label{display:block;margin-bottom:6px;color:var(--muted)}
+    .filter-group select,.filter-group input{width:100%;padding:8px;border-radius:8px;border:1px solid #e5e7eb}
+
+    /* EMI BOX (styled) */
+    #emiBox{display:none;margin-top:12px}
+    .emi-card{background:linear-gradient(180deg,#fff,#f8fbff);padding:14px;border-radius:10px;border:1px solid #eef4ff}
+    .emi-row{display:flex;gap:10px;margin-top:8px}
+    .emi-row input{flex:1;padding:8px;border-radius:8px;border:1px solid #e5e7eb}
+    .emi-result{margin-top:10px;padding:10px;border-radius:8px;background:#f1f9ff;color:#08306b;font-weight:700}
+
+    /* POPUP / MODALS */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:#fff;padding:20px;border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow:auto}
+
+    /* CART BADGE */\    .cart-badge{background:#ff3b30;color:#fff;padding:4px 8px;border-radius:12px;font-weight:700;margin-left:6px}
+
+    /* FOOTER */
+    footer{margin-top:28px;padding:28px;text-align:center;background:var(--dark);color:#fff}
+
+    /* small */
+    .muted{color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">MOBILE HUB</div>
+  <div class="nav-actions">
+    <input id="searchInput" class="search" placeholder="Search phones, e.g. UltraPro" oninput="applyFilters()" />
+    <a href="#" onclick="toggleEMI()">EMI Calculator</a>
+    <a href="#" onclick="showPopup()">Offers</a>
+    <a href="#" onclick="openCart()">Cart <span id="cartCount" class="cart-badge" style="display:none">0</span></a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div>
+    <h1>Discover your next smartphone</h1>
+    <p>Hand-picked phones, best offers and flexible EMIs — all in one place.</p>
+  </div>
+</section>
+
+<main class="container">
+  <div class="layout">
+
+    <!-- PRODUCTS -->
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Latest Smartphones</h2>
+        <div class="muted">Showing <span id="shownCount">0</span> phones</div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
+        <select id="sort" onchange="applyFilters()">
+          <option value="default">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+        <select id="brandFilter" onchange="applyFilters()">
+          <option value="all">All Brands</option>
+          <option value="SuperPhone">SuperPhone</option>
+          <option value="MegaPhone">MegaPhone</option>
+          <option value="UltraPro">UltraPro</option>
+          <option value="Galaxy">Galaxy</option>
+          <option value="iPrime">iPrime</option>
+          <option value="NeoOne">NeoOne</option>
+        </select>
+      </div>
+
+      <div class="phones-grid" id="phonesGrid" style="margin-top:18px"></div>
+    </section>
+
+    <!-- SIDEBAR -->
+    <aside>
+      <h3>Quick Tools</h3>
+      <div class="filter-group">
+        <label>Search</label>
+        <input id="sideSearch" placeholder="Search model" oninput="applyFilters()" />
+      </div>
+      <div class="filter-group">
+        <label>Price range (₹)</label>
+        <div style="display:flex;gap:8px">
+          <input id="minPrice" placeholder="Min" oninput="applyFilters()" />
+          <input id="maxPrice" placeholder="Max" oninput="applyFilters()" />
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label>Quick actions</label>
+        <button class="btn btn-ghost" onclick="clearFilters()">Clear filters</button>
+      </div>
+
+      <div style="border-top:1px dashed #eef2ff;padding-top:12px">
+        <h3>EMI Calculator</h3>
+        <div id="emiBox">
+          <div class="emi-card">
+            <label>Loan amount (₹)</label>
+            <div class="emi-row"><input id="loanAmount" type="number" placeholder="e.g. 30000" /></div>
+            <label>Tenure (months)</label>
+            <div class="emi-row"><input id="loanMonths" type="number" placeholder="e.g. 12" /></div>
+            <label>Annual Interest rate (%)</label>
+            <div class="emi-row"><input id="loanRate" type="number" placeholder="e.g. 12" value="12" /></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="calculateEMI()">Calculate EMI</button>
+            <div id="emiResult" class="emi-result" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <h3>Contact</h3>
+        <p class="muted">Questions? Reach out and we'll get back within 24 hours.</p>
+        <button class="btn btn-primary" onclick="openContact()">Contact Us</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  © 2025 Mobile Hub — All rights reserved.
+</footer>
+
+<!-- MODAL BACKDROP -->
+<div id="modalBackdrop" class="modal-backdrop"></div>
+
+<script>
+  /* ===== Sample product data ===== */
+  const PRODUCTS = [
+    {id:'p1',name:'SuperPhone X1',brand:'SuperPhone',price:29999,colors:['red','blue','black'],imgColor:'ff6b6b',desc:'Compact powerhouse with long battery.'},
+    {id:'p2',name:'MegaPhone Z5',brand:'MegaPhone',price:39999,colors:['gold','purple','gray'],imgColor:'ffd166',desc:'Stunning display and pro camera.'},
+    {id:'p3',name:'UltraPro Max 12',brand:'UltraPro',price:54999,colors:['green','orange','black'],imgColor:'06d6a0',desc:'Flagship performance, premium design.'},
+    {id:'p4',name:'Galaxy Wave 9',brand:'Galaxy',price:47499,colors:['sky','navy'],imgColor:'89cff0',desc:'Curved glass and smooth UI.'},
+    {id:'p5',name:'iPrime 15',brand:'iPrime',price:89999,colors:['silver','gold'],imgColor:'c0c0c0',desc:'Best-in-class hardware and ecosystem.'},
+    {id:'p6',name:'NeoOne S3',brand:'NeoOne',price:19999,colors:['blue','black','lime'],imgColor:'7bed9f',desc:'Budget champion with solid specs.'},
+    {id:'p7',name:'Pocket Mini',brand:'SuperPhone',price:15999,colors:['pink','black'],imgColor:'ff9aa2',desc:'Small form factor, big fun.'}
+  ];
+
+  let CART = {};
+
+  /* ===== Render products ===== */
+  function renderProducts(list){
+    const grid = document.getElementById('phonesGrid');
+    grid.innerHTML = '';
+    list.forEach(p=>{
+      const card = document.createElement('div'); card.className='phone-card';
+      card.innerHTML = `
+        <img id="img_${p.id}" src="https://via.placeholder.com/300/${p.imgColor}/ffffff?text=${encodeURIComponent(p.name)}" alt="${p.name}" />
+        <h3>${p.name}</h3>
+        <div class="muted">${p.brand}</div>
+        <div class="price">₹${p.price.toLocaleString()}</div>
+        <div class="color-dots">${p.colors.map(c=>`<button style=\"background:${c}\" onclick=\"changeColor('${p.id}','${c}')\"></button>`).join('')}</div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="addToCart('${p.id}')">Add to Cart</button>
+          <button class="btn btn-ghost" onclick="openProduct('${p.id}')">View</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    document.getElementById('shownCount').innerText = list.length;
+  }
+
+  // initial render
+  renderProducts(PRODUCTS);
+  document.getElementById('shownCount').innerText = PRODUCTS.length;
+
+  /* ===== Filters & Search ===== */
+  function applyFilters(){
+    const q = (document.getElementById('searchInput').value || document.getElementById('sideSearch').value||'').toLowerCase();
+    const brand = document.getElementById('brandFilter').value;
+    const min = Number(document.getElementById('minPrice').value)||0;
+    const max = Number(document.getElementById('maxPrice').value)||Infinity;
+    const sort = document.getElementById('sort').value;
+
+    let out = PRODUCTS.filter(p=>{
+      if(brand!=='all' && brand!==p.brand) return false;
+      if(p.price<min || p.price>max) return false;
+      if(q && !(p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    if(sort==='price-asc') out.sort((a,b)=>a.price-b.price);
+    if(sort==='price-desc') out.sort((a,b)=>b.price-a.price);
+
+    renderProducts(out);
+  }
+  function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('sideSearch').value='';document.getElementById('minPrice').value='';document.getElementById('maxPrice').value='';document.getElementById('brandFilter').value='all';document.getElementById('sort').value='default';applyFilters();}
+
+  /* ===== Color switcher ===== */
+  function changeColor(id,color){
+    const img = document.getElementById('img_'+id) || document.getElementById(id) ;
+    const hexMap = {red:'ff6b6b',blue:'4dabf7',black:'111827',gold:'ffd166',purple:'9b5de5',gray:'6b7280',green:'06d6a0',orange:'ff7b54',sky:'89cff0',navy:'243b55',silver:'c0c0c0',lime:'a8e063',pink:'ff9aa2'};
+    const hex = hexMap[color]||'cccccc';
+    if(img) img.src = `https://via.placeholder.com/300/${hex}/ffffff?text=${encodeURIComponent(color)}`;
+  }
+
+  /* ===== POPUP & MODALS ===== */
+  function showPopup(){
+    openModal(`<div style=\"text-align:center\"><h2>Special Offer</h2><p>Flat 15% off on selected phones for a limited time!</p><button class=\"btn btn-primary\" onclick=\"closeModal()\">Close</button></div>`);
+  }
+  function openModal(html){
+    const backdrop = document.getElementById('modalBackdrop');
+    backdrop.style.display='flex';
+    backdrop.innerHTML = `<div class=\"modal\">${html}</div>`;
+    backdrop.onclick = function(e){ if(e.target===backdrop) closeModal(); };
+  }
+  function closeModal(){const b=document.getElementById('modalBackdrop');b.style.display='none';b.innerHTML='';}
+
+  /* ===== Product quick view ===== */
+  function openProduct(id){
+    const p = PRODUCTS.find(x=>x.id===id);
+    openModal(`
+      <div style=\"display:flex;gap:16px;flex-wrap:wrap\">
+        <div style=\"flex:1;min-width:220px;text-align:center\"><img src=\"https://via.placeholder.com/300/${p.imgColor}/ffffff?text=${encodeURIComponent(p.name)}\" style=\"width:200px;border-radius:12px\"/></div>
+        <div style=\"flex:1;min-width:220px\">
+          <h2>${p.name}</h2>
+          <div class=\"muted\">${p.brand}</div>
+          <p style=\"margin-top:8px\">${p.desc}</p>
+          <div style=\"margin-top:10px;font-weight:800;color:var(--accent)\">₹${p.price.toLocaleString()}</div>
+          <div style=\"margin-top:12px;display:flex;gap:8px\">${p.colors.map(c=>`<button style=\"background:${c};width:22px;height:22px;border-radius:50%;border:none\" onclick=\"changeColor('${p.id}','${c}')\"></button>`).join('')}</div>
+          <div style=\"margin-top:12px;display:flex;gap:8px\"><button class=\"btn btn-primary\" onclick=\"addToCart('${p.id}')\">Add to cart</button><button class=\"btn btn-ghost\" onclick=\"closeModal()\">Close</button></div>
+        </div>
+      </div>
+    `);
+  }
+
+  /* ===== CART ===== */
+  function addToCart(id){
+    CART[id] = (CART[id]||0)+1;
+    updateCartBadge();
+    alert('Added to cart');
+  }
+  function updateCartBadge(){
+    const count = Object.values(CART).reduce((s,n)=>s+n,0);
+    const el = document.getElementById('cartCount');
+    if(count>0){el.style.display='inline-block';el.innerText=count}else el.style.display='none';
+  }
+  function openCart(){
+    const items = Object.keys(CART);
+    if(items.length===0){openModal('<div style=\"text-align:center\"><h3>Your cart is empty</h3><button class=\"btn btn-primary\" onclick=\"closeModal()\">Close</button></div>');return}
+    let html = '<h2>Your Cart</h2><div style="margin-top:8px">';
+    let total = 0;
+    items.forEach(id=>{
+      const p = PRODUCTS.find(x=>x.id===id);
+      const qty = CART[id];
+      html += `<div style=\"display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9\"><div><b>${p.name}</b><div class=\"muted\">₹${p.price.toLocaleString()} x ${qty}</div></div><div>₹${(p.price*qty).toLocaleString()}</div></div>`;
+      total += p.price*qty;
+    });
+    html += `<div style=\"margin-top:12px;font-weight:800\">Total: ₹${total.toLocaleString()}</div><div style=\"margin-top:12px;display:flex;gap:8px\"><button class=\"btn btn-primary\" onclick=\"checkout()\">Checkout</button><button class=\"btn btn-ghost\" onclick=\"closeModal()\">Continue shopping</button></div></div>`;
+    openModal(html);
+  }
+
+  function checkout(){
+    openModal('<h2>Checkout</h2><p class="muted">This is a demo checkout — integrate a payment gateway in a real project.</p><div style="margin-top:12px"><button class="btn btn-primary" onclick="confirmOrder()">Confirm order</button></div>');
+  }
+  function confirmOrder(){ CART = {}; updateCartBadge(); openModal('<div style="text-align:center"><h2>Order placed!</h2><p class="muted">We will contact you shortly for delivery details.</p><button class="btn btn-primary" onclick="closeModal()">Close</button></div>'); }
+
+  /* ===== EMI Calculator ===== */
+  function toggleEMI(){ const el=document.getElementById('emiBox'); el.style.display = el.style.display==='block'?'none':'block'; }
+  function calculateEMI(){
+    const P = Number(document.getElementById('loanAmount').value);
+    const n = Number(document.getElementById('loanMonths').value);
+    const annual = Number(document.getElementById('loanRate').value);
+    if(!P||!n||!annual){alert('Please enter amount, months and rate');return}
+    const r = annual/12/100;
+    const emi = (P * r * Math.pow(1+r,n)) / (Math.pow(1+r,n)-1);
+    const total = emi * n;
+    document.getElementById('emiResult').style.display='block';
+    document.getElementById('emiResult').innerText = `Monthly EMI: ₹${emi.toFixed(2)} | Total repayment: ₹${Math.round(total).toLocaleString()}`;
+  }
+
+  /* ===== Contact form modal ===== */
+  function openContact(){
+    openModal(`<h2>Contact Us</h2><p class=\"muted\">Send your message and we'll reply within 24 hours.</p><div style=\"margin-top:12px;display:flex;flex-direction:column;gap:8px\"><input id=\"cname\" placeholder=\"Your name\"/><input id=\"cemail\" placeholder=\"Email\"/><textarea id=\"cmsg\" placeholder=\"Message\" style=\"min-height:80px;resize:vertical\"></textarea><div style=\"display:flex;gap:8px\"><button class=\"btn btn-primary\" onclick=\"submitContact()\">Send</button><button class=\"btn btn-ghost\" onclick=\"closeModal()\">Cancel</button></div></div>`);
+  }
+  function submitContact(){
+    const name=document.getElementById('cname').value||'User';
+    closeModal();
+    openModal(`<div style=\"text-align:center\"><h3>Thanks, ${name}!</h3><p class=\"muted\">Your message has been received.</p><button class=\"btn btn-primary\" onclick=\"closeModal()\">Close</button></div>`);
+  }
+
+  // ensure cart badge correct on load
+  updateCartBadge();
+
+</script>
+</body>
+</html>
